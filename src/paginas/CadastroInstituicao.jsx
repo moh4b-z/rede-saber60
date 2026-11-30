@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, PUBLICOS, TIPOS_INSTITUICAO } from "../dados/opcoes.js";
+import { cadastrarInstituicao } from "../services/api.js";
 
 const inicial = {
   nome: "",
@@ -9,6 +10,7 @@ const inicial = {
   cidade: "",
   estado: "",
   endereco: "",
+  cep: "",
   publico: "",
   responsavel: "",
   email: "",
@@ -21,6 +23,8 @@ const inicial = {
 export default function CadastroInstituicao({ onVoltar }) {
   const [dados, setDados] = useState(inicial);
   const [enviado, setEnviado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
 
   function alterar(evento) {
     const { name, value, type, checked } = evento.target;
@@ -30,9 +34,19 @@ export default function CadastroInstituicao({ onVoltar }) {
     }));
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault();
-    setEnviado(true);
+    setErro("");
+    setEnviado(false);
+    setEnviando(true);
+    try {
+      await cadastrarInstituicao(dados);
+      setEnviado(true);
+    } catch (falha) {
+      setErro(falha.message || "Não foi possível gravar o cadastro.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -115,16 +129,30 @@ export default function CadastroInstituicao({ onVoltar }) {
                 </select>
               </label>
             </div>
-            <label className="campo campo-regular">
-              Endereço
-              <input
-                name="endereco"
-                value={dados.endereco}
-                onChange={alterar}
-                placeholder="Rua, número e bairro"
-                required
-              />
-            </label>
+            <div className="linha">
+              <label className="campo campo-regular">
+                CEP
+                <input
+                  name="cep"
+                  value={dados.cep}
+                  onChange={alterar}
+                  placeholder="00000-000"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  required
+                />
+              </label>
+              <label className="campo campo-regular">
+                Endereço
+                <input
+                  name="endereco"
+                  value={dados.endereco}
+                  onChange={alterar}
+                  placeholder="Rua, número e bairro"
+                  required
+                />
+              </label>
+            </div>
             <label className="campo campo-regular">
               Público atendido
               <select name="publico" value={dados.publico} onChange={alterar} required>
@@ -218,15 +246,20 @@ export default function CadastroInstituicao({ onVoltar }) {
               privacidade.
             </span>
           </label>
-          <button type="submit" className="concluir concluir-instituicao">
-            Concluir cadastro
+          <button type="submit" className="concluir concluir-instituicao" disabled={enviando}>
+            {enviando ? "Gravando..." : "Concluir cadastro"}
           </button>
           <p className="nota-final">
             Os dados da instituição poderão ser gerenciados pelo responsável cadastrado.
           </p>
+          {erro && (
+            <p className="nota-final nota-erro" role="alert">
+              {erro}
+            </p>
+          )}
           {enviado && (
             <p className="nota-final" role="status">
-              Cadastro preenchido. A gravação na API entra na próxima etapa.
+              Cadastro gravado na API.
             </p>
           )}
         </div>

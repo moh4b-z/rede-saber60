@@ -147,10 +147,29 @@
   height: 414px;
 }
 
+.mapa-brasil svg {
+  display: block;
+  width: 390px;
+  height: 410px;
+}
+
+.mapa-brasil .mapa-atendido {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(1);
+  transition: transform 0.18s ease;
+  cursor: pointer;
+}
+
+.mapa-brasil .mapa-atendido:hover {
+  transform: scale(1.12);
+}
+
 .mapa-indicador {
   position: absolute;
   left: 0;
   top: 0;
+  pointer-events: none;
 }
 
 .mapa-rotulo {
@@ -510,6 +529,10 @@
   color: #707269;
   font-size: 12px;
   line-height: 1.45;
+}
+
+.nota-erro {
+  color: #8a4034;
 }
 
 .rodape {

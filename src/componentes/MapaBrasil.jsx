@@ -1,4 +1,4 @@
-import brasil from "../assets/mapa/brasil.svg";
+import brasil from "../assets/mapa/brasil.svg?raw";
 import piaui from "../assets/mapa/piaui.svg";
 import paraiba from "../assets/mapa/paraiba.svg";
 import pernambuco from "../assets/mapa/pernambuco.svg";
@@ -18,7 +18,7 @@ const indicadores = [
 export default function MapaBrasil() {
   return (
     <div className="mapa">
-      <img src={brasil} width={390} height={410} alt="" />
+      <div className="mapa-brasil" dangerouslySetInnerHTML={{ __html: brasil }} />
       {indicadores.map((indicador) => (
         <img
           key={indicador.nome}

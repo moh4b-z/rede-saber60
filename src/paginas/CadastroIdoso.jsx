@@ -1,15 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, VINCULOS_IDOSO } from "../dados/opcoes.js";
+import { cadastrarPessoaIdosa } from "../services/api.js";
+import { listarInstituicoes } from "../services/instituicao.js";
 
 const inicial = {
   nome: "",
   email: "",
   telefone: "",
+  cpf: "",
   vinculo: "",
   senha: "",
   nomeIdoso: "",
+  cpfIdoso: "",
   nascimento: "",
+  cep: "",
+  rua: "",
   cidade: "",
   estado: "",
   instituicao: "",
@@ -18,7 +24,16 @@ const inicial = {
 
 export default function CadastroIdoso({ onVoltar }) {
   const [dados, setDados] = useState(inicial);
+  const [instituicoes, setInstituicoes] = useState([]);
   const [enviado, setEnviado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    listarInstituicoes()
+      .then((resposta) => setInstituicoes(resposta.instituicoes || []))
+      .catch(() => setInstituicoes([]));
+  }, []);
 
   function alterar(evento) {
     const { name, value, type, checked } = evento.target;
@@ -28,9 +43,19 @@ export default function CadastroIdoso({ onVoltar }) {
     }));
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault();
-    setEnviado(true);
+    setErro("");
+    setEnviado(false);
+    setEnviando(true);
+    try {
+      await cadastrarPessoaIdosa(dados);
+      setEnviado(true);
+    } catch (falha) {
+      setErro(falha.message || "Não foi possível gravar o cadastro.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -107,6 +132,18 @@ export default function CadastroIdoso({ onVoltar }) {
               </label>
             </div>
             <label className="campo">
+              Seu CPF
+              <input
+                name="cpf"
+                value={dados.cpf}
+                onChange={alterar}
+                placeholder="000.000.000-00"
+                inputMode="numeric"
+                autoComplete="off"
+                required
+              />
+            </label>
+            <label className="campo">
               Crie sua senha
               <input
                 type="password"
@@ -135,6 +172,18 @@ export default function CadastroIdoso({ onVoltar }) {
                 required
               />
             </label>
+            <label className="campo">
+              CPF da pessoa idosa
+              <input
+                name="cpfIdoso"
+                value={dados.cpfIdoso}
+                onChange={alterar}
+                placeholder="000.000.000-00"
+                inputMode="numeric"
+                autoComplete="off"
+                required
+              />
+            </label>
             <div className="linha">
               <label className="campo">
                 Data de nascimento
@@ -157,6 +206,30 @@ export default function CadastroIdoso({ onVoltar }) {
                 />
               </label>
             </div>
+            <div className="linha">
+              <label className="campo">
+                CEP
+                <input
+                  name="cep"
+                  value={dados.cep}
+                  onChange={alterar}
+                  placeholder="00000-000"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  required
+                />
+              </label>
+              <label className="campo">
+                Rua
+                <input
+                  name="rua"
+                  value={dados.rua}
+                  onChange={alterar}
+                  placeholder="Rua e número"
+                  required
+                />
+              </label>
+            </div>
             <label className="campo">
               Estado participante
               <select name="estado" value={dados.estado} onChange={alterar} required>
@@ -172,6 +245,11 @@ export default function CadastroIdoso({ onVoltar }) {
               Instituição vinculada (opcional)
               <select name="instituicao" value={dados.instituicao} onChange={alterar}>
                 <option value="">Selecione uma instituição</option>
+                {instituicoes.map((item) => (
+                  <option key={item.id_instituicao} value={item.id_instituicao}>
+                    {item.nome}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -191,15 +269,20 @@ export default function CadastroIdoso({ onVoltar }) {
               com os Termos de uso e a Política de privacidade.
             </span>
           </label>
-          <button type="submit" className="concluir">
-            Concluir cadastro
+          <button type="submit" className="concluir" disabled={enviando}>
+            {enviando ? "Gravando..." : "Concluir cadastro"}
           </button>
           <p className="nota-final">
             Os dados pessoais devem ser acessados apenas por pessoas autorizadas.
           </p>
+          {erro && (
+            <p className="nota-final nota-erro" role="alert">
+              {erro}
+            </p>
+          )}
           {enviado && (
             <p className="nota-final" role="status">
-              Cadastro preenchido. A gravação na API entra na próxima etapa.
+              Cadastro gravado na API.
             </p>
           )}
         </div>
