@@ -39,6 +39,7 @@ function endereco(dados) {
     cidade: dados.cidade,
     bairro: dados.bairro ?? "",
     rua: dados.rua,
+    estado: dados.estado,
   };
 }
 
@@ -124,6 +125,7 @@ export async function cadastrarInstituicao(formulario) {
       cep: formulario.cep,
       cidade: formulario.cidade,
       rua: formulario.endereco,
+      estado: formulario.estado,
     }),
   });
   const instituicao = await requisicao("/instituicoes", {
@@ -137,4 +139,92 @@ export async function cadastrarInstituicao(formulario) {
     },
   });
   return instituicao.instituicao;
+}
+
+/** Crianças já gravadas. Lista vazia quando a API responde que não há usuários. */
+export async function listarCriancas() {
+  const idTipo = await idDoTipo("crianca");
+  try {
+    const resposta = await requisicao("/usuarios");
+    return (resposta.usuarios || []).filter(
+      (item) => String(item.id_tipo_usuario) === String(idTipo),
+    );
+  } catch (erro) {
+    if (erro.status === 404) return [];
+    throw erro;
+  }
+}
+
+/** Idosos que dividem instituição com a criança. Lista vazia quando não há encontro possível. */
+export async function listarIdososDisponiveis(idCrianca) {
+  try {
+    const resposta = await requisicao(`/usuarios/${idCrianca}/idosos`);
+    return resposta.idosos || [];
+  } catch (erro) {
+    if (erro.status === 404) return [];
+    throw erro;
+  }
+}
+
+/** Grava o responsável, a criança e o vínculo dela com a instituição. */
+export async function cadastrarCrianca(formulario) {
+  if (!formulario.instituicao) {
+    throw new Error("Escolha a instituição da criança.");
+  }
+  const [idCuidador, idCriancaTipo] = await Promise.all([idDoTipo("cuidador"), idDoTipo("crianca")]);
+  const enderecoCriado = await requisicao("/enderecos", {
+    method: "POST",
+    body: endereco(formulario),
+  });
+  const idEndereco = enderecoCriado.endereco.id_endereco;
+  const contato = {
+    email: formulario.email,
+    senha: formulario.senha,
+    telefone: formulario.telefone,
+    idEndereco,
+  };
+  const cuidador = await requisicao("/usuarios", {
+    method: "POST",
+    body: usuario({
+      ...contato,
+      nome: formulario.nome,
+      idTipoUsuario: idCuidador,
+      cpf: formulario.cpf,
+    }),
+  });
+  const crianca = await requisicao("/usuarios", {
+    method: "POST",
+    body: usuario({
+      ...contato,
+      nome: formulario.nomeCrianca,
+      idTipoUsuario: idCriancaTipo,
+      cpf: formulario.cpfCrianca,
+      dataNascimento: formulario.nascimento,
+      idCuidador: cuidador.usuario.id_usuario,
+    }),
+  });
+  await requisicao("/usuarios-instituicoes", {
+    method: "POST",
+    body: {
+      id_usuario: crianca.usuario.id_usuario,
+      id_instituicao: formulario.instituicao,
+    },
+  });
+  return crianca.usuario;
+}
+
+/** Marca um encontro entre a criança e o idoso na instituição que eles compartilham. */
+export async function conectarCriancaIdoso({ idCrianca, idIdoso, idInstituicao }) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const resposta = await requisicao("/encontros", {
+    method: "POST",
+    body: {
+      id_crianca: idCrianca,
+      id_idoso: idIdoso,
+      id_instituicao: idInstituicao,
+      data_encontro: hoje,
+      status: "agendado",
+    },
+  });
+  return resposta.encontro;
 }

@@ -245,6 +245,10 @@
   background: #d9e8ef;
 }
 
+.chamada-rosa {
+  background: #f1d7d6;
+}
+
 .chamada-areia {
   background: #e5dcc7;
 }
@@ -425,6 +429,10 @@
   background: #d9e8ef;
 }
 
+.faixa-rosa {
+  background: #f1d7d6;
+}
+
 .faixa-areia {
   border-radius: 8px;
   background: #e5dcc7;
@@ -533,6 +541,46 @@
 
 .nota-erro {
   color: #8a4034;
+}
+
+.conexoes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.conexao-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e9e3d9;
+}
+
+.conexao-item h4 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.conexao-item p {
+  color: #707269;
+  font-size: 13px;
+}
+
+.conexao-item button {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #434f49;
+  color: #fff;
+  font-weight: 600;
+}
+
+.conexao-item button:disabled {
+  background: #d9e8ef;
+  color: #393c37;
 }
 
 .rodape {

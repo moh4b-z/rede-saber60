@@ -4,6 +4,7 @@ import Rodape from "./componentes/Rodape.jsx";
 import EscolhaCadastro from "./paginas/EscolhaCadastro.jsx";
 import CadastroIdoso from "./paginas/CadastroIdoso.jsx";
 import CadastroInstituicao from "./paginas/CadastroInstituicao.jsx";
+import ConectarCrianca from "./paginas/ConectarCrianca.jsx";
 import ExplorarRede from "./paginas/ExplorarRede.jsx";
 import SobreNos from "./paginas/SobreNos.jsx";
 import "./App.css";
@@ -30,6 +31,7 @@ export default function App() {
         {tela === "instituicao" && (
           <CadastroInstituicao onVoltar={() => setTela("escolha")} />
         )}
+        {tela === "crianca" && <ConectarCrianca onVoltar={() => setTela("escolha")} />}
         {tela === "escolha" && <EscolhaCadastro onEscolher={setTela} />}
       </main>
       <Rodape />

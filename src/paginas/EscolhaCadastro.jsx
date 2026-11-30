@@ -42,7 +42,7 @@ export default function EscolhaCadastro({ onEscolher }) {
               key={perfil.id}
               type="button"
               className={`perfil ${perfil.classe}`}
-              onClick={() => perfil.id !== "crianca" && onEscolher(perfil.id)}
+              onClick={() => onEscolher(perfil.id)}
             >
               <span className={`perfil-marca perfil-marca-${perfil.id}`}>{perfil.marca}</span>
               <span className="perfil-titulo">{perfil.titulo}</span>
