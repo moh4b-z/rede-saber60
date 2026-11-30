@@ -1,5 +1,6 @@
 /** Começo da URL da API. Troque este valor para apontar para outro ambiente. */
-export const API_URL = "http://localhost:5000/v1";
+// export const API_URL = "http://localhost:5000/v1";
+export const API_URL = "https://rede-saber-60.onrender.com/v1";
 
 /**
  * Envia uma requisição JSON para a API e devolve o corpo da resposta.
