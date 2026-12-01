@@ -1,6 +1,6 @@
 import Painel from "../componentes/Painel.jsx";
 
-export default function AreaLogada({ sessao, onExplorar }) {
+export default function AreaLogada({ sessao, onExplorar, onEncontros, onConta, onSair }) {
   const papel = sessao.perfil === "instituicao" ? "instituição" : "pessoa";
 
   return (
@@ -13,8 +13,17 @@ export default function AreaLogada({ sessao, onExplorar }) {
           Você entrou como {papel}, com o e-mail {sessao.email}.
         </p>
         <div className="finalizacao">
-          <button type="button" className="concluir" onClick={onExplorar}>
+          <button type="button" className="concluir" onClick={onEncontros}>
+            Encontros
+          </button>
+          <button type="button" className="botao-contorno" onClick={onExplorar}>
             Explorar a rede
+          </button>
+          <button type="button" className="botao-contorno" onClick={onConta}>
+            Alterar dados
+          </button>
+          <button type="button" className="botao-contorno" onClick={onSair}>
+            Sair da conta
           </button>
         </div>
       </section>

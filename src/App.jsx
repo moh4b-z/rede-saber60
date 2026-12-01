@@ -9,7 +9,9 @@ import ExplorarRede from "./pages/ExplorarRede.jsx";
 import SobreNos from "./pages/SobreNos.jsx";
 import Login from "./pages/Login.jsx";
 import AreaLogada from "./pages/AreaLogada.jsx";
-import { encerrarSessao, guardarSessao, lerSessao } from "./services/sessao.js";
+import Encontros from "./pages/Encontros.jsx";
+import Conta from "./pages/Conta.jsx";
+import { encerrarSessao, guardarSessao, lerSessao, ouvirSessao } from "./services/sessao.js";
 import "./App.css";
 
 export default function App() {
@@ -21,10 +23,23 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [tela]);
 
+  useEffect(() => {
+    return ouvirSessao((conta) => {
+      setSessao(conta);
+      if (!conta) {
+        setTela((atual) => (atual === "area" || atual === "encontros" || atual === "conta" ? "escolha" : atual));
+      }
+    });
+  }, []);
+
   function entrarNaConta(conta) {
-    guardarSessao(conta);
-    setSessao(conta);
+    const guardada = guardarSessao(conta);
+    setSessao(guardada);
     setTela("area");
+  }
+
+  function atualizarConta(conta) {
+    setSessao(guardarSessao(conta));
   }
 
   function sair() {
@@ -53,7 +68,19 @@ export default function App() {
           <Login onEntrar={entrarNaConta} onCadastrar={() => setTela("escolha")} />
         )}
         {tela === "area" && sessao && (
-          <AreaLogada sessao={sessao} onExplorar={() => setTela("rede")} />
+          <AreaLogada
+            sessao={sessao}
+            onExplorar={() => setTela("rede")}
+            onEncontros={() => setTela("encontros")}
+            onConta={() => setTela("conta")}
+            onSair={sair}
+          />
+        )}
+        {tela === "conta" && sessao && (
+          <Conta sessao={sessao} onVoltar={() => setTela("area")} onAtualizar={atualizarConta} onSair={sair} />
+        )}
+        {tela === "encontros" && sessao && (
+          <Encontros sessao={sessao} onVoltar={() => setTela("area")} />
         )}
         {tela === "idoso" && (
           <CadastroIdoso onVoltar={() => setTela("escolha")} onConcluir={entrarNaConta} />
