@@ -2,7 +2,7 @@ import { useState } from "react";
 import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, PUBLICOS, TIPOS_INSTITUICAO } from "../dados/opcoes.js";
 import { cadastrarInstituicao } from "../services/api.js";
-import { aplicarEndereco, enderecoDoCep } from "../services/via_cep.js";
+import { aplicarEndereco, enderecoDoCep, limparEndereco } from "../services/via_cep.js";
 import { cepCompleto, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
@@ -28,6 +28,7 @@ export default function CadastroInstituicao({ onVoltar, onConcluir }) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [avisoNumero, setAvisoNumero] = useState(false);
+  const [avisoEstado, setAvisoEstado] = useState("");
 
   function alterar(evento) {
     const { name, value, type, checked } = evento.target;
@@ -36,20 +37,30 @@ export default function CadastroInstituicao({ onVoltar, onConcluir }) {
       ...atual,
       [name]: proximo,
     }));
+    if (name === "estado") setAvisoEstado("");
     if (name === "cep") {
       if (cepCompleto(proximo)) preencherCep(proximo);
-      else setAvisoNumero(false);
+      else {
+        setAvisoNumero(false);
+        setAvisoEstado("");
+      }
     }
   }
 
   async function preencherCep(cep) {
     setErro("");
+    setAvisoEstado("");
     try {
       const endereco = await enderecoDoCep(cep);
       setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
       setAvisoNumero(Boolean(endereco.rua));
     } catch (falha) {
       setAvisoNumero(false);
+      if (falha.estadoInvalido) {
+        setDados((atual) => (atual.cep === cep ? limparEndereco(atual) : atual));
+        setAvisoEstado(falha.message);
+        return;
+      }
       setErro(falha.message || "Não foi possível consultar o CEP.");
     }
   }
@@ -161,6 +172,11 @@ export default function CadastroInstituicao({ onVoltar, onConcluir }) {
                     </option>
                   ))}
                 </select>
+                {avisoEstado && (
+                  <p className="aviso-estado" role="alert">
+                    {avisoEstado}
+                  </p>
+                )}
               </label>
             </div>
             <div className="linha">

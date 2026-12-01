@@ -3,7 +3,7 @@ import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, VINCULOS_IDOSO } from "../dados/opcoes.js";
 import { cadastrarPessoaIdosa } from "../services/api.js";
 import { listarInstituicoes } from "../services/instituicao.js";
-import { aplicarEndereco, enderecoDoCep } from "../services/via_cep.js";
+import { aplicarEndereco, enderecoDoCep, limparEndereco } from "../services/via_cep.js";
 import { cepCompleto, cpfCompleto, dataAnosAtras, dataCompleta, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
@@ -31,6 +31,8 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [avisoNumero, setAvisoNumero] = useState(false);
+  const [avisoEstado, setAvisoEstado] = useState("");
+  const [temResponsavel, setTemResponsavel] = useState(null);
 
   useEffect(() => {
     listarInstituicoes()
@@ -45,20 +47,30 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
       ...atual,
       [name]: proximo,
     }));
+    if (name === "estado") setAvisoEstado("");
     if (name === "cep") {
       if (cepCompleto(proximo)) preencherCep(proximo);
-      else setAvisoNumero(false);
+      else {
+        setAvisoNumero(false);
+        setAvisoEstado("");
+      }
     }
   }
 
   async function preencherCep(cep) {
     setErro("");
+    setAvisoEstado("");
     try {
       const endereco = await enderecoDoCep(cep);
       setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
       setAvisoNumero(Boolean(endereco.rua));
     } catch (falha) {
       setAvisoNumero(false);
+      if (falha.estadoInvalido) {
+        setDados((atual) => (atual.cep === cep ? limparEndereco(atual) : atual));
+        setAvisoEstado(falha.message);
+        return;
+      }
       setErro(falha.message || "Não foi possível consultar o CEP.");
     }
   }
@@ -67,8 +79,14 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
     evento.preventDefault();
     setErro("");
     setEnviado(false);
-    if (!cpfCompleto(dados.cpf) || !cpfCompleto(dados.cpfIdoso)) {
-      setErro("Cada CPF precisa ter 11 números.");
+    if (temResponsavel === null) return;
+    if (temResponsavel) {
+      if (!cpfCompleto(dados.cpf) || !cpfCompleto(dados.cpfIdoso)) {
+        setErro("Cada CPF precisa ter 11 números.");
+        return;
+      }
+    } else if (!cpfCompleto(dados.cpfIdoso)) {
+      setErro("O CPF precisa ter 11 números.");
       return;
     }
     if (!telefoneCompleto(dados.telefone)) {
@@ -85,13 +103,14 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
     }
     setEnviando(true);
     try {
-      const resultado = await cadastrarPessoaIdosa(dados);
+      const resultado = await cadastrarPessoaIdosa({ ...dados, comResponsavel: temResponsavel });
+      const conta = resultado.cuidador || resultado.idoso;
       setEnviado(true);
       onConcluir({
         perfil: "usuario",
-        id: resultado.cuidador.id_usuario,
-        nome: resultado.cuidador.nome,
-        email: resultado.cuidador.email,
+        id: conta.id_usuario,
+        nome: conta.nome,
+        email: conta.email,
       });
     } catch (falha) {
       setErro(falha.message || "Não foi possível gravar o cadastro.");
@@ -107,9 +126,9 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
           <aside className="chamada chamada-azul">
             <h2>Uma rede de cuidado e conexão.</h2>
             <p>
-              A conta pertence ao cuidador ou responsável. A pessoa
-              <br />
-              idosa fica vinculada a esse cadastro.
+              {temResponsavel === false
+                ? "A conta fica no nome da pessoa idosa, com o e-mail, o telefone e a senha dela."
+                : "A conta pertence ao cuidador ou responsável. A pessoa idosa fica vinculada a esse cadastro."}
             </p>
           </aside>
         }
@@ -120,9 +139,33 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
         </button>
         <h2>Cadastro da pessoa idosa</h2>
         <p className="subtitulo">
-          O cuidador ou responsável preenche os dois conjuntos de dados.
+          {temResponsavel === null
+            ? "Nem toda pessoa idosa precisa de um responsável."
+            : temResponsavel
+              ? "O cuidador ou responsável preenche os dois conjuntos de dados."
+              : "Informe os dados da pessoa idosa, com o e-mail, o telefone e a senha dela."}
         </p>
 
+        {temResponsavel === null ? (
+          <div className="escolha-responsavel">
+            <button type="button" className="opcao-responsavel" onClick={() => setTemResponsavel(true)}>
+              Sim, tem responsável
+            </button>
+            <button
+              type="button"
+              className="opcao-responsavel opcao-responsavel-secundaria"
+              onClick={() => setTemResponsavel(false)}
+            >
+              Não tem responsável
+            </button>
+          </div>
+        ) : (
+          <>
+        <button type="button" className="voltar" onClick={() => setTemResponsavel(null)}>
+          ← Alterar resposta
+        </button>
+
+        {temResponsavel && (
         <section className="bloco">
           <h3 className="faixa faixa-azul">01&nbsp;&nbsp;&nbsp;Seus dados • cuidador(a) ou responsável</h3>
           <div className="campos">
@@ -203,10 +246,55 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
             </label>
           </div>
         </section>
+        )}
 
         <section className="bloco">
-          <h3 className="faixa faixa-azul">02&nbsp;&nbsp;&nbsp;Dados da pessoa idosa</h3>
+          <h3 className="faixa faixa-azul">
+            {temResponsavel ? "02\u00A0\u00A0\u00A0Dados da pessoa idosa" : "Dados da pessoa idosa"}
+          </h3>
           <div className="campos">
+            {!temResponsavel && (
+              <>
+                <label className="campo">
+                  E-mail
+                  <input
+                    type="email"
+                    name="email"
+                    value={dados.email}
+                    onChange={alterar}
+                    placeholder="seunome@exemplo.com"
+                    autoComplete="email"
+                    required
+                  />
+                </label>
+                <label className="campo">
+                  Telefone
+                  <input
+                    name="telefone"
+                    value={dados.telefone}
+                    onChange={alterar}
+                    placeholder="(00) 00000-0000"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    maxLength={15}
+                    required
+                  />
+                </label>
+                <label className="campo">
+                  Senha
+                  <input
+                    type="password"
+                    name="senha"
+                    value={dados.senha}
+                    onChange={alterar}
+                    placeholder="Pelo menos 8 caracteres"
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                </label>
+              </>
+            )}
             <label className="campo">
               Nome completo da pessoa idosa
               <input
@@ -290,6 +378,11 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
                   </option>
                 ))}
               </select>
+              {avisoEstado && (
+                <p className="aviso-estado" role="alert">
+                  {avisoEstado}
+                </p>
+              )}
             </label>
             <label className="campo">
               Instituição vinculada (opcional)
@@ -336,6 +429,8 @@ export default function CadastroIdoso({ onVoltar, onConcluir }) {
             </p>
           )}
         </div>
+          </>
+        )}
       </form>
     </div>
   );

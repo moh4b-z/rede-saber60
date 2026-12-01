@@ -557,6 +557,38 @@
   line-height: 1.4;
 }
 
+.aviso-estado {
+  margin: 0;
+  color: #8a4034;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.escolha-responsavel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.opcao-responsavel {
+  min-height: 64px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #d9e8ef;
+  color: #393c37;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.opcao-responsavel-secundaria {
+  background: #fff;
+  border: 1px solid #dedcd4;
+}
+
 .conexoes {
   display: flex;
   flex-direction: column;

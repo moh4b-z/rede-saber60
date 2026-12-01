@@ -83,17 +83,56 @@ export function idadeEmAnos(valor) {
   return idade;
 }
 
-const ESTADOS_POR_UF = {
+const NOMES_UF = {
+  AC: "Acre",
   AL: "Alagoas",
+  AP: "Amapá",
+  AM: "Amazonas",
+  BA: "Bahia",
+  CE: "Ceará",
+  DF: "Distrito Federal",
+  ES: "Espírito Santo",
+  GO: "Goiás",
+  MA: "Maranhão",
+  MT: "Mato Grosso",
+  MS: "Mato Grosso do Sul",
+  MG: "Minas Gerais",
+  PA: "Pará",
   PB: "Paraíba",
+  PR: "Paraná",
   PE: "Pernambuco",
   PI: "Piauí",
+  RJ: "Rio de Janeiro",
+  RN: "Rio Grande do Norte",
   RS: "Rio Grande do Sul",
+  RO: "Rondônia",
+  RR: "Roraima",
+  SC: "Santa Catarina",
+  SP: "São Paulo",
   SE: "Sergipe",
+  TO: "Tocantins",
 };
 
+const ESTADOS_PARTICIPANTES = new Set([
+  "Alagoas",
+  "Paraíba",
+  "Pernambuco",
+  "Piauí",
+  "Rio Grande do Sul",
+  "Sergipe",
+]);
+
+export function nomeDoEstado(uf) {
+  return NOMES_UF[String(uf || "").toUpperCase()] || "";
+}
+
+export function estadoParticipante(nome) {
+  return ESTADOS_PARTICIPANTES.has(nome);
+}
+
 export function estadoPorUf(uf) {
-  return ESTADOS_POR_UF[String(uf || "").toUpperCase()] || "";
+  const nome = nomeDoEstado(uf);
+  return estadoParticipante(nome) ? nome : "";
 }
 
 export function valorDoCampo(name, value, type, checked) {

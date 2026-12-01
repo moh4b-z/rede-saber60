@@ -9,7 +9,7 @@ import {
 } from "../services/api.js";
 import { listarEncontros } from "../services/encontro.js";
 import { listarInstituicoes } from "../services/instituicao.js";
-import { aplicarEndereco, enderecoDoCep } from "../services/via_cep.js";
+import { aplicarEndereco, enderecoDoCep, limparEndereco } from "../services/via_cep.js";
 import { cepCompleto, cpfCompleto, idadeEmAnos, intervaloNascimento, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
@@ -43,6 +43,7 @@ export default function ConectarCrianca({ onVoltar, onConcluir }) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [avisoNumero, setAvisoNumero] = useState(false);
+  const [avisoEstado, setAvisoEstado] = useState("");
 
   useEffect(() => {
     listarInstituicoes()
@@ -89,20 +90,30 @@ export default function ConectarCrianca({ onVoltar, onConcluir }) {
       ...atual,
       [name]: proximo,
     }));
+    if (name === "estado") setAvisoEstado("");
     if (name === "cep") {
       if (cepCompleto(proximo)) preencherCep(proximo);
-      else setAvisoNumero(false);
+      else {
+        setAvisoNumero(false);
+        setAvisoEstado("");
+      }
     }
   }
 
   async function preencherCep(cep) {
     setErro("");
+    setAvisoEstado("");
     try {
       const endereco = await enderecoDoCep(cep);
       setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
       setAvisoNumero(Boolean(endereco.rua));
     } catch (falha) {
       setAvisoNumero(false);
+      if (falha.estadoInvalido) {
+        setDados((atual) => (atual.cep === cep ? limparEndereco(atual) : atual));
+        setAvisoEstado(falha.message);
+        return;
+      }
       setErro(falha.message || "Não foi possível consultar o CEP.");
     }
   }
@@ -367,6 +378,11 @@ export default function ConectarCrianca({ onVoltar, onConcluir }) {
                       </option>
                     ))}
                   </select>
+                  {avisoEstado && (
+                    <p className="aviso-estado" role="alert">
+                      {avisoEstado}
+                    </p>
+                  )}
                 </label>
                 <label className="campo">
                   Instituição

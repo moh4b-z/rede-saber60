@@ -1,4 +1,4 @@
-import { estadoPorUf } from "../utils/campos.js";
+import { estadoPorUf, nomeDoEstado } from "../utils/campos.js";
 
 const VIA_CEP_URL = "https://viacep.com.br/ws";
 
@@ -28,7 +28,12 @@ export async function enderecoDoCep(cep) {
   const dados = await buscarCep(cep);
   const estado = estadoPorUf(dados.uf);
   if (!estado) {
-    throw new Error("Este CEP não é de um dos estados participantes.");
+    const nome = nomeDoEstado(dados.uf);
+    const erro = new Error(
+      nome ? `Estado inválido. O CEP é de ${nome}.` : "Estado inválido.",
+    );
+    erro.estadoInvalido = true;
+    throw erro;
   }
   return {
     cidade: dados.localidade || "",
@@ -48,5 +53,17 @@ export function aplicarEndereco(atual, endereco) {
     bairro: endereco.bairro,
     ...("rua" in atual && rua ? { rua } : {}),
     ...("endereco" in atual && rua ? { endereco: rua } : {}),
+  };
+}
+
+/** Tira cidade, estado e rua quando o CEP não é de um estado participante. */
+export function limparEndereco(atual) {
+  return {
+    ...atual,
+    cidade: "",
+    estado: "",
+    bairro: "",
+    ...("rua" in atual ? { rua: "" } : {}),
+    ...("endereco" in atual ? { endereco: "" } : {}),
   };
 }

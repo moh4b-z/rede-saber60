@@ -59,6 +59,13 @@ function exigirCep(valor) {
   }
 }
 
+function exigirEstado(valor) {
+  const participantes = ["Alagoas", "Paraíba", "Pernambuco", "Piauí", "Rio Grande do Sul", "Sergipe"];
+  if (!participantes.includes(valor)) {
+    throw new Error("Estado inválido. O endereço precisa ser de um estado participante.");
+  }
+}
+
 function exigirIdadeCrianca(valor) {
   exigirData(valor);
   const [ano, mes, dia] = valor.split("-").map(Number);
@@ -150,12 +157,13 @@ async function idDoTipo(nome) {
 
 /** Grava endereço, cuidador, pessoa idosa e, se houver, o vínculo com a instituição. */
 export async function cadastrarPessoaIdosa(formulario) {
-  exigirCpf(formulario.cpf, "O CPF do responsável");
+  if (formulario.comResponsavel) exigirCpf(formulario.cpf, "O CPF do responsável");
   exigirCpf(formulario.cpfIdoso, "O CPF da pessoa idosa");
   exigirTelefone(formulario.telefone);
   exigirCep(formulario.cep);
+  exigirEstado(formulario.estado);
   exigirData(formulario.nascimento);
-  const [idCuidador, idIdoso] = await Promise.all([idDoTipo("cuidador"), idDoTipo("idoso")]);
+  const idIdoso = await idDoTipo("idoso");
   const enderecoCriado = await requisicao("/enderecos", {
     method: "POST",
     body: endereco(formulario),
@@ -167,6 +175,31 @@ export async function cadastrarPessoaIdosa(formulario) {
     telefone: formulario.telefone,
     idEndereco,
   };
+
+  if (!formulario.comResponsavel) {
+    const idoso = await requisicao("/usuarios", {
+      method: "POST",
+      body: usuario({
+        ...contato,
+        nome: formulario.nomeIdoso,
+        idTipoUsuario: idIdoso,
+        cpf: formulario.cpfIdoso,
+        dataNascimento: formulario.nascimento,
+      }),
+    });
+    if (formulario.instituicao) {
+      await requisicao("/usuarios-instituicoes", {
+        method: "POST",
+        body: {
+          id_usuario: idoso.usuario.id_usuario,
+          id_instituicao: formulario.instituicao,
+        },
+      });
+    }
+    return { idoso: idoso.usuario, idEndereco };
+  }
+
+  const idCuidador = await idDoTipo("cuidador");
   const cuidador = await requisicao("/usuarios", {
     method: "POST",
     body: usuario({
@@ -205,6 +238,7 @@ export async function cadastrarPessoaIdosa(formulario) {
 export async function cadastrarInstituicao(formulario) {
   exigirTelefone(formulario.telefone);
   exigirCep(formulario.cep);
+  exigirEstado(formulario.estado);
   const enderecoCriado = await requisicao("/enderecos", {
     method: "POST",
     body: endereco({
@@ -262,6 +296,7 @@ export async function cadastrarCrianca(formulario) {
   exigirCpf(formulario.cpfCrianca, "O CPF da criança");
   exigirTelefone(formulario.telefone);
   exigirCep(formulario.cep);
+  exigirEstado(formulario.estado);
   exigirIdadeCrianca(formulario.nascimento);
   const [idCuidador, idCriancaTipo] = await Promise.all([idDoTipo("cuidador"), idDoTipo("crianca")]);
   const enderecoCriado = await requisicao("/enderecos", {
