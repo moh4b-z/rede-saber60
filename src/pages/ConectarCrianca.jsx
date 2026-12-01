@@ -9,6 +9,8 @@ import {
 } from "../services/api.js";
 import { listarEncontros } from "../services/encontro.js";
 import { listarInstituicoes } from "../services/instituicao.js";
+import { aplicarEndereco, enderecoDoCep } from "../services/via_cep.js";
+import { cepCompleto, cpfCompleto, idadeEmAnos, intervaloNascimento, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
   nome: "",
@@ -28,7 +30,8 @@ const inicial = {
   termos: false,
 };
 
-export default function ConectarCrianca({ onVoltar }) {
+export default function ConectarCrianca({ onVoltar, onConcluir }) {
+  const nascimentoCrianca = intervaloNascimento(7, 12);
   const [dados, setDados] = useState(inicial);
   const [criancas, setCriancas] = useState([]);
   const [instituicoes, setInstituicoes] = useState([]);
@@ -39,6 +42,7 @@ export default function ConectarCrianca({ onVoltar }) {
   const [carregando, setCarregando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [avisoNumero, setAvisoNumero] = useState(false);
 
   useEffect(() => {
     listarInstituicoes()
@@ -80,23 +84,58 @@ export default function ConectarCrianca({ onVoltar }) {
 
   function alterar(evento) {
     const { name, value, type, checked } = evento.target;
+    const proximo = valorDoCampo(name, value, type, checked);
     setDados((atual) => ({
       ...atual,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: proximo,
     }));
+    if (name === "cep") {
+      if (cepCompleto(proximo)) preencherCep(proximo);
+      else setAvisoNumero(false);
+    }
+  }
+
+  async function preencherCep(cep) {
+    setErro("");
+    try {
+      const endereco = await enderecoDoCep(cep);
+      setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
+      setAvisoNumero(Boolean(endereco.rua));
+    } catch (falha) {
+      setAvisoNumero(false);
+      setErro(falha.message || "Não foi possível consultar o CEP.");
+    }
   }
 
   async function cadastrar(evento) {
     evento.preventDefault();
     setErro("");
+    if (!cpfCompleto(dados.cpf) || !cpfCompleto(dados.cpfCrianca)) {
+      setErro("Cada CPF precisa ter 11 números.");
+      return;
+    }
+    if (!telefoneCompleto(dados.telefone)) {
+      setErro("Informe o telefone com DDD, só com números.");
+      return;
+    }
+    if (!cepCompleto(dados.cep)) {
+      setErro("Informe o CEP com 8 números.");
+      return;
+    }
+    const idade = idadeEmAnos(dados.nascimento);
+    if (idade === null || idade < 7 || idade > 12) {
+      setErro("A criança precisa ter entre 7 e 12 anos.");
+      return;
+    }
     setEnviando(true);
     try {
-      const crianca = await cadastrarCrianca(dados);
-      setCriancas((atual) => [...atual, crianca]);
-      setCarregando(true);
-      setIdCrianca(String(crianca.id_usuario));
-      setMostrarCadastro(false);
-      setDados(inicial);
+      const resultado = await cadastrarCrianca(dados);
+      onConcluir({
+        perfil: "usuario",
+        id: resultado.cuidador.id_usuario,
+        nome: resultado.cuidador.nome,
+        email: resultado.cuidador.email,
+      });
     } catch (falha) {
       setErro(falha.message || "Não foi possível gravar a criança.");
     } finally {
@@ -219,7 +258,16 @@ export default function ConectarCrianca({ onVoltar }) {
                 <div className="linha">
                   <label className="campo">
                     Seu telefone
-                    <input name="telefone" value={dados.telefone} onChange={alterar} required />
+                    <input
+                      name="telefone"
+                      value={dados.telefone}
+                      onChange={alterar}
+                      placeholder="(00) 00000-0000"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      maxLength={15}
+                      required
+                    />
                   </label>
                   <label className="campo">
                     Vínculo com a criança
@@ -235,7 +283,15 @@ export default function ConectarCrianca({ onVoltar }) {
                 </div>
                 <label className="campo">
                   Seu CPF
-                  <input name="cpf" value={dados.cpf} onChange={alterar} inputMode="numeric" required />
+                  <input
+                    name="cpf"
+                    value={dados.cpf}
+                    onChange={alterar}
+                    placeholder="000.000.000-00"
+                    inputMode="numeric"
+                    maxLength={14}
+                    required
+                  />
                 </label>
                 <label className="campo">
                   Crie sua senha
@@ -253,12 +309,28 @@ export default function ConectarCrianca({ onVoltar }) {
                 </label>
                 <label className="campo">
                   CPF da criança
-                  <input name="cpfCrianca" value={dados.cpfCrianca} onChange={alterar} inputMode="numeric" required />
+                  <input
+                    name="cpfCrianca"
+                    value={dados.cpfCrianca}
+                    onChange={alterar}
+                    placeholder="000.000.000-00"
+                    inputMode="numeric"
+                    maxLength={14}
+                    required
+                  />
                 </label>
                 <div className="linha">
                   <label className="campo">
-                    Data de nascimento
-                    <input name="nascimento" value={dados.nascimento} onChange={alterar} required />
+                    Data de nascimento (7 a 12 anos)
+                    <input
+                      type="date"
+                      name="nascimento"
+                      value={dados.nascimento}
+                      onChange={alterar}
+                      min={nascimentoCrianca.min}
+                      max={nascimentoCrianca.max}
+                      required
+                    />
                   </label>
                   <label className="campo">
                     Cidade
@@ -268,11 +340,21 @@ export default function ConectarCrianca({ onVoltar }) {
                 <div className="linha">
                   <label className="campo">
                     CEP
-                    <input name="cep" value={dados.cep} onChange={alterar} inputMode="numeric" required />
+                    <input
+                      name="cep"
+                      value={dados.cep}
+                      onChange={alterar}
+                      placeholder="00000-000"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      maxLength={9}
+                      required
+                    />
                   </label>
                   <label className="campo">
                     Rua
-                    <input name="rua" value={dados.rua} onChange={alterar} required />
+                    <input name="rua" value={dados.rua} onChange={alterar} placeholder="Rua e número" required />
+                    {avisoNumero && <p className="aviso-numero">Coloque o número no final.</p>}
                   </label>
                 </div>
                 <label className="campo">

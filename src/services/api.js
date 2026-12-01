@@ -34,6 +34,84 @@ function digitos(valor) {
   return String(valor ?? "").replace(/\D/g, "");
 }
 
+function exigirCpf(valor, rotulo) {
+  if (digitos(valor).length !== 11) {
+    throw new Error(`${rotulo} precisa ter 11 números.`);
+  }
+}
+
+function exigirData(valor) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor || "")) {
+    throw new Error("A data de nascimento precisa estar completa.");
+  }
+}
+
+function exigirTelefone(valor) {
+  const quantidade = digitos(valor).length;
+  if (quantidade !== 10 && quantidade !== 11) {
+    throw new Error("O telefone precisa ter DDD e o número completo.");
+  }
+}
+
+function exigirCep(valor) {
+  if (digitos(valor).length !== 8) {
+    throw new Error("O CEP precisa ter 8 números.");
+  }
+}
+
+function exigirIdadeCrianca(valor) {
+  exigirData(valor);
+  const [ano, mes, dia] = valor.split("-").map(Number);
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - ano;
+  if (hoje < new Date(hoje.getFullYear(), mes - 1, dia)) idade -= 1;
+  if (idade < 7 || idade > 12) {
+    throw new Error("A criança precisa ter entre 7 e 12 anos.");
+  }
+}
+
+async function listaOuVazia(caminho, chave) {
+  try {
+    const resposta = await requisicao(caminho);
+    return resposta[chave] || [];
+  } catch (erro) {
+    if (erro.status === 404) return [];
+    throw erro;
+  }
+}
+
+/** Confere e-mail e senha de um usuário ou de uma instituição e devolve a conta, sem a senha. */
+export async function entrar({ email, senha }) {
+  const alvo = email.trim().toLowerCase();
+  const usuarios = await listaOuVazia("/usuarios", "usuarios");
+  const usuario = usuarios.find(
+    (item) => String(item.email).trim().toLowerCase() === alvo && item.senha === senha,
+  );
+  if (usuario) {
+    return {
+      perfil: "usuario",
+      id: usuario.id_usuario,
+      nome: usuario.nome,
+      email: usuario.email,
+    };
+  }
+
+  const instituicoes = await listaOuVazia("/instituicoes", "instituicoes");
+  const instituicao = instituicoes.find(
+    (item) => String(item.email).trim().toLowerCase() === alvo && item.senha === senha,
+  );
+  if (instituicao) {
+    return {
+      perfil: "instituicao",
+      id: instituicao.id_instituicao,
+      nome: instituicao.nome,
+      email: instituicao.email,
+    };
+  }
+
+  throw new Error("E-mail ou senha não conferem.");
+}
+
 function endereco(dados) {
   return {
     cep: digitos(dados.cep),
@@ -49,7 +127,7 @@ function usuario(dados) {
     nome: dados.nome,
     email: dados.email,
     senha: dados.senha,
-    telefone: dados.telefone,
+    telefone: digitos(dados.telefone),
     id_tipo_usuario: dados.idTipoUsuario,
     cpf: digitos(dados.cpf),
     data_nascimento: dados.dataNascimento ?? "",
@@ -72,6 +150,11 @@ async function idDoTipo(nome) {
 
 /** Grava endereço, cuidador, pessoa idosa e, se houver, o vínculo com a instituição. */
 export async function cadastrarPessoaIdosa(formulario) {
+  exigirCpf(formulario.cpf, "O CPF do responsável");
+  exigirCpf(formulario.cpfIdoso, "O CPF da pessoa idosa");
+  exigirTelefone(formulario.telefone);
+  exigirCep(formulario.cep);
+  exigirData(formulario.nascimento);
   const [idCuidador, idIdoso] = await Promise.all([idDoTipo("cuidador"), idDoTipo("idoso")]);
   const enderecoCriado = await requisicao("/enderecos", {
     method: "POST",
@@ -120,11 +203,14 @@ export async function cadastrarPessoaIdosa(formulario) {
 
 /** Grava o endereço e a instituição com os campos que a API persiste. */
 export async function cadastrarInstituicao(formulario) {
+  exigirTelefone(formulario.telefone);
+  exigirCep(formulario.cep);
   const enderecoCriado = await requisicao("/enderecos", {
     method: "POST",
     body: endereco({
       cep: formulario.cep,
       cidade: formulario.cidade,
+      bairro: formulario.bairro,
       rua: formulario.endereco,
       estado: formulario.estado,
     }),
@@ -135,7 +221,7 @@ export async function cadastrarInstituicao(formulario) {
       nome: formulario.nome,
       email: formulario.email,
       senha: formulario.senha,
-      telefone: formulario.telefone,
+      telefone: digitos(formulario.telefone),
       id_endereco: enderecoCriado.endereco.id_endereco,
     },
   });
@@ -172,6 +258,11 @@ export async function cadastrarCrianca(formulario) {
   if (!formulario.instituicao) {
     throw new Error("Escolha a instituição da criança.");
   }
+  exigirCpf(formulario.cpf, "O CPF do responsável");
+  exigirCpf(formulario.cpfCrianca, "O CPF da criança");
+  exigirTelefone(formulario.telefone);
+  exigirCep(formulario.cep);
+  exigirIdadeCrianca(formulario.nascimento);
   const [idCuidador, idCriancaTipo] = await Promise.all([idDoTipo("cuidador"), idDoTipo("crianca")]);
   const enderecoCriado = await requisicao("/enderecos", {
     method: "POST",
@@ -211,7 +302,7 @@ export async function cadastrarCrianca(formulario) {
       id_instituicao: formulario.instituicao,
     },
   });
-  return crianca.usuario;
+  return { crianca: crianca.usuario, cuidador: cuidador.usuario };
 }
 
 /** Marca um encontro entre a criança e o idoso na instituição que eles compartilham. */

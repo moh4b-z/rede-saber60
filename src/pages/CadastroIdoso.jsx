@@ -3,6 +3,8 @@ import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, VINCULOS_IDOSO } from "../dados/opcoes.js";
 import { cadastrarPessoaIdosa } from "../services/api.js";
 import { listarInstituicoes } from "../services/instituicao.js";
+import { aplicarEndereco, enderecoDoCep } from "../services/via_cep.js";
+import { cepCompleto, cpfCompleto, dataAnosAtras, dataCompleta, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
   nome: "",
@@ -22,12 +24,13 @@ const inicial = {
   termos: false,
 };
 
-export default function CadastroIdoso({ onVoltar }) {
+export default function CadastroIdoso({ onVoltar, onConcluir }) {
   const [dados, setDados] = useState(inicial);
   const [instituicoes, setInstituicoes] = useState([]);
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [avisoNumero, setAvisoNumero] = useState(false);
 
   useEffect(() => {
     listarInstituicoes()
@@ -37,20 +40,59 @@ export default function CadastroIdoso({ onVoltar }) {
 
   function alterar(evento) {
     const { name, value, type, checked } = evento.target;
+    const proximo = valorDoCampo(name, value, type, checked);
     setDados((atual) => ({
       ...atual,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: proximo,
     }));
+    if (name === "cep") {
+      if (cepCompleto(proximo)) preencherCep(proximo);
+      else setAvisoNumero(false);
+    }
+  }
+
+  async function preencherCep(cep) {
+    setErro("");
+    try {
+      const endereco = await enderecoDoCep(cep);
+      setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
+      setAvisoNumero(Boolean(endereco.rua));
+    } catch (falha) {
+      setAvisoNumero(false);
+      setErro(falha.message || "Não foi possível consultar o CEP.");
+    }
   }
 
   async function enviar(evento) {
     evento.preventDefault();
     setErro("");
     setEnviado(false);
+    if (!cpfCompleto(dados.cpf) || !cpfCompleto(dados.cpfIdoso)) {
+      setErro("Cada CPF precisa ter 11 números.");
+      return;
+    }
+    if (!telefoneCompleto(dados.telefone)) {
+      setErro("Informe o telefone com DDD, só com números.");
+      return;
+    }
+    if (!cepCompleto(dados.cep)) {
+      setErro("Informe o CEP com 8 números.");
+      return;
+    }
+    if (!dataCompleta(dados.nascimento)) {
+      setErro("Informe a data de nascimento completa.");
+      return;
+    }
     setEnviando(true);
     try {
-      await cadastrarPessoaIdosa(dados);
+      const resultado = await cadastrarPessoaIdosa(dados);
       setEnviado(true);
+      onConcluir({
+        perfil: "usuario",
+        id: resultado.cuidador.id_usuario,
+        nome: resultado.cuidador.nome,
+        email: resultado.cuidador.email,
+      });
     } catch (falha) {
       setErro(falha.message || "Não foi possível gravar o cadastro.");
     } finally {
@@ -115,7 +157,9 @@ export default function CadastroIdoso({ onVoltar }) {
                   value={dados.telefone}
                   onChange={alterar}
                   placeholder="(00) 00000-0000"
+                  inputMode="numeric"
                   autoComplete="tel"
+                  maxLength={15}
                   required
                 />
               </label>
@@ -140,6 +184,7 @@ export default function CadastroIdoso({ onVoltar }) {
                 placeholder="000.000.000-00"
                 inputMode="numeric"
                 autoComplete="off"
+                maxLength={14}
                 required
               />
             </label>
@@ -181,6 +226,7 @@ export default function CadastroIdoso({ onVoltar }) {
                 placeholder="000.000.000-00"
                 inputMode="numeric"
                 autoComplete="off"
+                maxLength={14}
                 required
               />
             </label>
@@ -188,10 +234,12 @@ export default function CadastroIdoso({ onVoltar }) {
               <label className="campo">
                 Data de nascimento
                 <input
+                  type="date"
                   name="nascimento"
                   value={dados.nascimento}
                   onChange={alterar}
-                  placeholder="DD / MM / AAAA"
+                  min="1900-01-01"
+                  max={dataAnosAtras(60)}
                   required
                 />
               </label>
@@ -216,6 +264,7 @@ export default function CadastroIdoso({ onVoltar }) {
                   placeholder="00000-000"
                   inputMode="numeric"
                   autoComplete="postal-code"
+                  maxLength={9}
                   required
                 />
               </label>
@@ -228,6 +277,7 @@ export default function CadastroIdoso({ onVoltar }) {
                   placeholder="Rua e número"
                   required
                 />
+                {avisoNumero && <p className="aviso-numero">Coloque o número no final.</p>}
               </label>
             </div>
             <label className="campo">

@@ -1,8 +1,8 @@
 import circuloRosa from "../assets/marca/circulo-rosa.svg";
 import circuloAzul from "../assets/marca/circulo-azul.svg";
 
-export default function Cabecalho({ variante = "conta", onSobre, onExplorar, onAcao }) {
-  const rede = variante === "rede";
+export default function Cabecalho({ variante = "conta", sessao, onSobre, onExplorar, onAcao }) {
+  const rede = variante === "rede" && !sessao;
 
   return (
     <header className="cabecalho">
@@ -20,13 +20,15 @@ export default function Cabecalho({ variante = "conta", onSobre, onExplorar, onA
         <button type="button" className="menu-link" onClick={onExplorar}>
           Explorar a rede
         </button>
-        <span className="menu-aviso">{rede ? "Quer fazer parte?" : "Já tem uma conta?"}</span>
+        <span className="menu-aviso">
+          {sessao ? sessao.nome : rede ? "Quer fazer parte?" : "Já tem uma conta?"}
+        </span>
         <button
           type="button"
           className={`botao-contorno botao-entrar${rede ? " botao-novo" : ""}`}
           onClick={onAcao}
         >
-          {rede ? "Novo cadastro" : "Entrar"}
+          {sessao ? "Sair" : rede ? "Novo cadastro" : "Entrar"}
         </button>
       </nav>
     </header>

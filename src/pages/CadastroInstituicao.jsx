@@ -2,6 +2,8 @@ import { useState } from "react";
 import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, PUBLICOS, TIPOS_INSTITUICAO } from "../dados/opcoes.js";
 import { cadastrarInstituicao } from "../services/api.js";
+import { aplicarEndereco, enderecoDoCep } from "../services/via_cep.js";
+import { cepCompleto, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
   nome: "",
@@ -20,28 +22,60 @@ const inicial = {
   termos: false,
 };
 
-export default function CadastroInstituicao({ onVoltar }) {
+export default function CadastroInstituicao({ onVoltar, onConcluir }) {
   const [dados, setDados] = useState(inicial);
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [avisoNumero, setAvisoNumero] = useState(false);
 
   function alterar(evento) {
     const { name, value, type, checked } = evento.target;
+    const proximo = valorDoCampo(name, value, type, checked);
     setDados((atual) => ({
       ...atual,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: proximo,
     }));
+    if (name === "cep") {
+      if (cepCompleto(proximo)) preencherCep(proximo);
+      else setAvisoNumero(false);
+    }
+  }
+
+  async function preencherCep(cep) {
+    setErro("");
+    try {
+      const endereco = await enderecoDoCep(cep);
+      setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
+      setAvisoNumero(Boolean(endereco.rua));
+    } catch (falha) {
+      setAvisoNumero(false);
+      setErro(falha.message || "Não foi possível consultar o CEP.");
+    }
   }
 
   async function enviar(evento) {
     evento.preventDefault();
     setErro("");
     setEnviado(false);
+    if (!telefoneCompleto(dados.telefone)) {
+      setErro("Informe o telefone com DDD, só com números.");
+      return;
+    }
+    if (!cepCompleto(dados.cep)) {
+      setErro("Informe o CEP com 8 números.");
+      return;
+    }
     setEnviando(true);
     try {
-      await cadastrarInstituicao(dados);
+      const instituicao = await cadastrarInstituicao(dados);
       setEnviado(true);
+      onConcluir({
+        perfil: "instituicao",
+        id: instituicao.id_instituicao,
+        nome: instituicao.nome,
+        email: instituicao.email,
+      });
     } catch (falha) {
       setErro(falha.message || "Não foi possível gravar o cadastro.");
     } finally {
@@ -139,6 +173,7 @@ export default function CadastroInstituicao({ onVoltar }) {
                   placeholder="00000-000"
                   inputMode="numeric"
                   autoComplete="postal-code"
+                  maxLength={9}
                   required
                 />
               </label>
@@ -148,9 +183,10 @@ export default function CadastroInstituicao({ onVoltar }) {
                   name="endereco"
                   value={dados.endereco}
                   onChange={alterar}
-                  placeholder="Rua, número e bairro"
+                  placeholder="Rua e número"
                   required
                 />
+                {avisoNumero && <p className="aviso-numero">Coloque o número no final.</p>}
               </label>
             </div>
             <label className="campo campo-regular">
@@ -201,7 +237,9 @@ export default function CadastroInstituicao({ onVoltar }) {
                   value={dados.telefone}
                   onChange={alterar}
                   placeholder="(00) 00000-0000"
+                  inputMode="numeric"
                   autoComplete="tel"
+                  maxLength={15}
                   required
                 />
               </label>

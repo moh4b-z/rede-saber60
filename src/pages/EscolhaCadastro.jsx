@@ -10,7 +10,7 @@ const perfis = [
   },
   {
     id: "crianca",
-    marca: "0–12",
+    marca: "7–12",
     titulo: "Criança",
     texto: "Sou responsável legal por uma criança.",
     classe: "perfil-crianca",
@@ -24,7 +24,7 @@ const perfis = [
   },
 ];
 
-export default function EscolhaCadastro({ onEscolher }) {
+export default function EscolhaCadastro({ onEscolher, onEntrar }) {
   return (
     <div className="grade">
       <Painel />
@@ -55,7 +55,9 @@ export default function EscolhaCadastro({ onEscolher }) {
           <p>O cadastro é feito por um responsável.</p>
           <p>Informe seu vínculo com a pessoa ou instituição cadastrada.</p>
         </aside>
-        <p className="ja-conta">Já faz parte da rede? Entre na sua conta</p>
+        <button type="button" className="ja-conta" onClick={onEntrar}>
+          Já faz parte da rede? Entre na sua conta
+        </button>
       </section>
     </div>
   );
