@@ -1,7 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import Painel from "../componentes/Painel.jsx";
+import { useSessao } from "../contexto/Sessao.jsx";
 
-export default function AreaLogada({ sessao, onExplorar, onEncontros, onConta, onSair }) {
-  const papel = sessao.perfil === "instituicao" ? "instituição" : "pessoa";
+export default function AreaLogada() {
+  const navigate = useNavigate();
+  const { sessao, sair } = useSessao();
+  const instituicao = sessao.perfil === "instituicao";
 
   return (
     <div className="grade">
@@ -10,19 +14,24 @@ export default function AreaLogada({ sessao, onExplorar, onEncontros, onConta, o
         <p className="sobretitulo">Conta conectada</p>
         <h2>Olá, {sessao.nome}.</h2>
         <p className="subtitulo">
-          Você entrou como {papel}, com o e-mail {sessao.email}.
+          Você entrou como {instituicao ? "instituição" : "pessoa"}, com o e-mail {sessao.email}.
         </p>
         <div className="finalizacao">
-          <button type="button" className="concluir" onClick={onEncontros}>
+          {!instituicao && (
+            <button type="button" className="concluir" onClick={() => navigate("/conta/instituicao")}>
+              Conectar à instituição
+            </button>
+          )}
+          <button type="button" className="botao-contorno" onClick={() => navigate("/conta/encontros")}>
             Encontros
           </button>
-          <button type="button" className="botao-contorno" onClick={onExplorar}>
+          <button type="button" className="botao-contorno" onClick={() => navigate("/rede")}>
             Explorar a rede
           </button>
-          <button type="button" className="botao-contorno" onClick={onConta}>
+          <button type="button" className="botao-contorno" onClick={() => navigate("/conta/dados")}>
             Alterar dados
           </button>
-          <button type="button" className="botao-contorno" onClick={onSair}>
+          <button type="button" className="botao-contorno" onClick={sair}>
             Sair da conta
           </button>
         </div>
