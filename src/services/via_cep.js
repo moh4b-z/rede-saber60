@@ -1,26 +1,63 @@
 import { estadoPorUf, nomeDoEstado } from "../utils/campos.js";
 
 const VIA_CEP_URL = "https://viacep.com.br/ws";
+const BRASIL_API_URL = "https://brasilapi.com.br/api/cep/v2";
 
-/** Consulta um CEP no ViaCEP e devolve logradouro, bairro, cidade e UF. */
+function digitosDoCep(cep) {
+  return String(cep ?? "").replace(/\D/g, "");
+}
+
+export function mesmoCep(atual, cep) {
+  return digitosDoCep(atual) === digitosDoCep(cep);
+}
+
+async function consultarViaCep(digitos) {
+  const resposta = await fetch(`${VIA_CEP_URL}/${digitos}/json/`);
+  const dados = await resposta.json().catch(() => null);
+  if (!resposta.ok || !dados || dados.erro || !dados.localidade) return null;
+  return {
+    logradouro: dados.logradouro || "",
+    bairro: dados.bairro || "",
+    localidade: dados.localidade || "",
+    uf: dados.uf || "",
+  };
+}
+
+async function consultarBrasilApi(digitos) {
+  const resposta = await fetch(`${BRASIL_API_URL}/${digitos}`);
+  const dados = await resposta.json().catch(() => null);
+  if (!resposta.ok || !dados || !dados.city) return null;
+  return {
+    logradouro: dados.street || "",
+    bairro: dados.neighborhood || "",
+    localidade: dados.city || "",
+    uf: dados.state || "",
+  };
+}
+
+/** Consulta um CEP e devolve logradouro, bairro, cidade e UF. */
 export async function buscarCep(cep) {
-  const digitos = String(cep ?? "").replace(/\D/g, "");
+  const digitos = digitosDoCep(cep);
 
   if (digitos.length !== 8) {
     throw new Error("CEP inválido.");
   }
 
-  const resposta = await fetch(`${VIA_CEP_URL}/${digitos}/json/`);
-  const dados = await resposta.json().catch(() => null);
-
-  if (!resposta.ok || !dados || dados.erro) {
-    const erro = new Error("CEP não encontrado.");
-    erro.status = resposta.status;
-    erro.dados = dados;
-    throw erro;
+  try {
+    const viaCep = await consultarViaCep(digitos);
+    if (viaCep) return viaCep;
+  } catch {
+    /* A consulta seguinte cobre uma falha de rede. */
   }
 
-  return dados;
+  try {
+    const brasilApi = await consultarBrasilApi(digitos);
+    if (brasilApi) return brasilApi;
+  } catch {
+    /* As duas consultas falharam. */
+  }
+
+  throw new Error("CEP não encontrado.");
 }
 
 /** Traduz a resposta do ViaCEP para os campos de endereço do cadastro. */
@@ -50,7 +87,7 @@ export function aplicarEndereco(atual, endereco) {
     ...atual,
     cidade: endereco.cidade || atual.cidade,
     estado: endereco.estado || atual.estado,
-    bairro: endereco.bairro,
+    bairro: endereco.bairro || atual.bairro || "",
     ...("rua" in atual && rua ? { rua } : {}),
     ...("endereco" in atual && rua ? { endereco: rua } : {}),
   };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, VINCULOS_IDOSO } from "../dados/opcoes.js";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../services/api.js";
 import { listarEncontros } from "../services/encontro.js";
 import { listarInstituicoes } from "../services/instituicao.js";
-import { aplicarEndereco, enderecoDoCep, limparEndereco } from "../services/via_cep.js";
+import { aplicarEndereco, enderecoDoCep, limparEndereco, mesmoCep } from "../services/via_cep.js";
 import { cepCompleto, cpfCompleto, idadeEmAnos, intervaloNascimento, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
@@ -23,6 +23,7 @@ const inicial = {
   cpfCrianca: "",
   nascimento: "",
   cep: "",
+  bairro: "",
   rua: "",
   cidade: "",
   estado: "",
@@ -42,8 +43,10 @@ export default function ConectarCrianca({ onVoltar, onConcluir }) {
   const [carregando, setCarregando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-  const [avisoNumero, setAvisoNumero] = useState(false);
+  const [avisoRua, setAvisoRua] = useState("");
+  const [avisoCep, setAvisoCep] = useState("");
   const [avisoEstado, setAvisoEstado] = useState("");
+  const ultimoCep = useRef("");
 
   useEffect(() => {
     listarInstituicoes()
@@ -92,29 +95,43 @@ export default function ConectarCrianca({ onVoltar, onConcluir }) {
     }));
     if (name === "estado") setAvisoEstado("");
     if (name === "cep") {
+      setAvisoCep("");
       if (cepCompleto(proximo)) preencherCep(proximo);
       else {
-        setAvisoNumero(false);
+        ultimoCep.current = "";
+        setAvisoRua("");
         setAvisoEstado("");
       }
     }
   }
 
+  function sairDoCep(evento) {
+    const valor = valorDoCampo("cep", evento.target.value, "text", false);
+    if (cepCompleto(valor)) preencherCep(valor);
+  }
+
   async function preencherCep(cep) {
+    const digitos = String(cep).replace(/\D/g, "");
+    if (ultimoCep.current === digitos) return;
+    ultimoCep.current = digitos;
     setErro("");
     setAvisoEstado("");
+    setAvisoCep("");
     try {
       const endereco = await enderecoDoCep(cep);
-      setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
-      setAvisoNumero(Boolean(endereco.rua));
+      setDados((atual) => (mesmoCep(atual.cep, cep) ? aplicarEndereco(atual, endereco) : atual));
+      setAvisoRua(
+        endereco.rua ? "Coloque o número no final." : "Este CEP não traz a rua. Escreva a rua e o número.",
+      );
     } catch (falha) {
-      setAvisoNumero(false);
+      if (ultimoCep.current === digitos) ultimoCep.current = "";
+      setAvisoRua("");
+      setDados((atual) => (mesmoCep(atual.cep, cep) ? limparEndereco(atual) : atual));
       if (falha.estadoInvalido) {
-        setDados((atual) => (atual.cep === cep ? limparEndereco(atual) : atual));
         setAvisoEstado(falha.message);
         return;
       }
-      setErro(falha.message || "Não foi possível consultar o CEP.");
+      setAvisoCep(falha.message || "Não foi possível consultar o CEP.");
     }
   }
 
@@ -355,19 +372,29 @@ export default function ConectarCrianca({ onVoltar, onConcluir }) {
                       name="cep"
                       value={dados.cep}
                       onChange={alterar}
+                      onBlur={sairDoCep}
                       placeholder="00000-000"
                       inputMode="numeric"
                       autoComplete="postal-code"
                       maxLength={9}
                       required
                     />
+                    {avisoCep && (
+                      <p className="aviso-estado" role="alert">
+                        {avisoCep}
+                      </p>
+                    )}
                   </label>
                   <label className="campo">
-                    Rua
-                    <input name="rua" value={dados.rua} onChange={alterar} placeholder="Rua e número" required />
-                    {avisoNumero && <p className="aviso-numero">Coloque o número no final.</p>}
+                    Bairro
+                    <input name="bairro" value={dados.bairro} onChange={alterar} placeholder="Bairro" />
                   </label>
                 </div>
+                <label className="campo">
+                  Rua
+                  <input name="rua" value={dados.rua} onChange={alterar} placeholder="Rua e número" required />
+                  {avisoRua && <p className="aviso-numero">{avisoRua}</p>}
+                </label>
                 <label className="campo">
                   Estado participante
                   <select name="estado" value={dados.estado} onChange={alterar} required>

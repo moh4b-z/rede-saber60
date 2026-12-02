@@ -26,6 +26,11 @@
   align-items: center;
   gap: 16px;
   flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
 }
 
 .marca-circulos {

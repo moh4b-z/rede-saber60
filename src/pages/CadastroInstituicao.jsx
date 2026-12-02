@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Painel from "../componentes/Painel.jsx";
 import { ESTADOS, PUBLICOS, TIPOS_INSTITUICAO } from "../dados/opcoes.js";
 import { cadastrarInstituicao } from "../services/api.js";
-import { aplicarEndereco, enderecoDoCep, limparEndereco } from "../services/via_cep.js";
+import { aplicarEndereco, enderecoDoCep, limparEndereco, mesmoCep } from "../services/via_cep.js";
 import { cepCompleto, telefoneCompleto, valorDoCampo } from "../utils/campos.js";
 
 const inicial = {
@@ -13,6 +13,7 @@ const inicial = {
   estado: "",
   endereco: "",
   cep: "",
+  bairro: "",
   publico: "",
   responsavel: "",
   email: "",
@@ -27,8 +28,10 @@ export default function CadastroInstituicao({ onVoltar, onConcluir }) {
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-  const [avisoNumero, setAvisoNumero] = useState(false);
+  const [avisoRua, setAvisoRua] = useState("");
+  const [avisoCep, setAvisoCep] = useState("");
   const [avisoEstado, setAvisoEstado] = useState("");
+  const ultimoCep = useRef("");
 
   function alterar(evento) {
     const { name, value, type, checked } = evento.target;
@@ -39,29 +42,43 @@ export default function CadastroInstituicao({ onVoltar, onConcluir }) {
     }));
     if (name === "estado") setAvisoEstado("");
     if (name === "cep") {
+      setAvisoCep("");
       if (cepCompleto(proximo)) preencherCep(proximo);
       else {
-        setAvisoNumero(false);
+        ultimoCep.current = "";
+        setAvisoRua("");
         setAvisoEstado("");
       }
     }
   }
 
+  function sairDoCep(evento) {
+    const valor = valorDoCampo("cep", evento.target.value, "text", false);
+    if (cepCompleto(valor)) preencherCep(valor);
+  }
+
   async function preencherCep(cep) {
+    const digitos = String(cep).replace(/\D/g, "");
+    if (ultimoCep.current === digitos) return;
+    ultimoCep.current = digitos;
     setErro("");
     setAvisoEstado("");
+    setAvisoCep("");
     try {
       const endereco = await enderecoDoCep(cep);
-      setDados((atual) => (atual.cep === cep ? aplicarEndereco(atual, endereco) : atual));
-      setAvisoNumero(Boolean(endereco.rua));
+      setDados((atual) => (mesmoCep(atual.cep, cep) ? aplicarEndereco(atual, endereco) : atual));
+      setAvisoRua(
+        endereco.rua ? "Coloque o número no final." : "Este CEP não traz a rua. Escreva a rua e o número.",
+      );
     } catch (falha) {
-      setAvisoNumero(false);
+      if (ultimoCep.current === digitos) ultimoCep.current = "";
+      setAvisoRua("");
+      setDados((atual) => (mesmoCep(atual.cep, cep) ? limparEndereco(atual) : atual));
       if (falha.estadoInvalido) {
-        setDados((atual) => (atual.cep === cep ? limparEndereco(atual) : atual));
         setAvisoEstado(falha.message);
         return;
       }
-      setErro(falha.message || "Não foi possível consultar o CEP.");
+      setAvisoCep(falha.message || "Não foi possível consultar o CEP.");
     }
   }
 
@@ -186,25 +203,35 @@ export default function CadastroInstituicao({ onVoltar, onConcluir }) {
                   name="cep"
                   value={dados.cep}
                   onChange={alterar}
+                  onBlur={sairDoCep}
                   placeholder="00000-000"
                   inputMode="numeric"
                   autoComplete="postal-code"
                   maxLength={9}
                   required
                 />
+                {avisoCep && (
+                  <p className="aviso-estado" role="alert">
+                    {avisoCep}
+                  </p>
+                )}
               </label>
               <label className="campo campo-regular">
-                Endereço
-                <input
-                  name="endereco"
-                  value={dados.endereco}
-                  onChange={alterar}
-                  placeholder="Rua e número"
-                  required
-                />
-                {avisoNumero && <p className="aviso-numero">Coloque o número no final.</p>}
+                Bairro
+                <input name="bairro" value={dados.bairro} onChange={alterar} placeholder="Bairro" />
               </label>
             </div>
+            <label className="campo campo-regular">
+              Endereço
+              <input
+                name="endereco"
+                value={dados.endereco}
+                onChange={alterar}
+                placeholder="Rua e número"
+                required
+              />
+              {avisoRua && <p className="aviso-numero">{avisoRua}</p>}
+            </label>
             <label className="campo campo-regular">
               Público atendido
               <select name="publico" value={dados.publico} onChange={alterar} required>
