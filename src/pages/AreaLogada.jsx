@@ -25,6 +25,9 @@ export default function AreaLogada() {
           <button type="button" className="botao-contorno" onClick={() => navigate("/conta/encontros")}>
             Encontros
           </button>
+          <button type="button" className="botao-contorno" onClick={() => navigate("/rede")}>
+            Explorar a rede
+          </button>
           <button type="button" className="botao-contorno" onClick={() => navigate("/conta/dados")}>
             Alterar dados
           </button>

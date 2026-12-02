@@ -667,6 +667,7 @@
   line-height: 18.85px;
 }
 
+.rede-olho,
 .sobre-olho {
   font-size: 12px;
   font-weight: 600;
@@ -675,12 +676,104 @@
   text-transform: uppercase;
 }
 
+.rede-olho {
+  color: #707269;
+}
+
+.rede h1 {
+  margin-top: 12px;
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.rede-intro {
+  margin-top: 8px;
+  color: #707269;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.rede-aviso {
+  margin-top: 24px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #d9e8ef;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.rede-topo {
+  display: grid;
+  grid-template-columns: 620px 620px;
+  justify-content: space-between;
+  align-items: start;
+  margin-top: 24px;
+}
+
+.rede-resumos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: 103px 1fr;
+  align-items: center;
+  min-height: 100px;
+  padding: 15px 22px;
+  border-radius: 16px;
+}
+
+.resumo strong {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.resumo h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.resumo p {
+  color: #707269;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.resumo-claro {
+  background: #fffefa;
+}
+
+.resumo-azul {
+  background: #d9e8ef;
+}
+
+.resumo-rosa {
+  background: #f1d7d6;
+}
+
+.rede-escolha {
+  margin-top: 36px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.atalhos,
+.colunas,
 .sobre-par,
 .sobre-grade {
   display: grid;
   gap: 24px;
 }
 
+.atalhos,
+.colunas,
 .sobre-grade {
   grid-template-columns: repeat(3, 1fr);
 }
@@ -688,6 +781,135 @@
 .sobre-par,
 .sobre-grade {
   grid-template-columns: 1fr 1fr;
+}
+
+.atalhos {
+  gap: 8px 24px;
+  margin-top: 16px;
+}
+
+.atalho,
+.atalhos button,
+.estado-topo button {
+  border: 0;
+  background: transparent;
+  color: #393c37;
+}
+
+.atalhos button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #dedcd4;
+  border-radius: 10px;
+  background: #fffefa;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.estado {
+  margin-top: 36px;
+  scroll-margin-top: 24px;
+}
+
+.estado-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.estado h2 {
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.estado-topo button {
+  color: #707269;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lista {
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fffefa;
+}
+
+.lista-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 20px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.lista-topo h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.lista-areia {
+  background: #e9e0ce;
+}
+
+.lista-azul {
+  background: #d9e8ef;
+}
+
+.lista-rosa {
+  background: #f1d7d6;
+}
+
+.lista-corpo {
+  padding: 20px 20px 16px;
+}
+
+.registro + .registro {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid #e9e3d9;
+}
+
+.registro h4 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.registro p {
+  color: #707269;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.registro p:last-child {
+  font-size: 12px;
+}
+
+.rede-privacidade {
+  margin-top: 40px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: #d9e8ef;
+}
+
+.rede-privacidade p:first-child {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.rede-privacidade p:last-child {
+  color: #707269;
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .sobre-hero {
@@ -890,7 +1112,10 @@ select:focus-visible {
     overflow: hidden;
   }
 
+  .rede-topo,
   .sobre-hero,
+  .atalhos,
+  .colunas,
   .sobre-par,
   .sobre-grade {
     grid-template-columns: 1fr;
