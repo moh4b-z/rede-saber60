@@ -15,11 +15,29 @@ async function listaOuVazia(caminho, chave) {
   return resposta[chave];
 }
 
-function estadoDoEndereco(valor) {
+// A API atual omite o estado do endereço; os CEPs identificam os estados participantes.
+function estadoPorCep(cep) {
+  const codigo = String(cep ?? "").replace(/\D/g, "");
+  if (codigo.length !== 8) return undefined;
+
+  const prefixo = Number(codigo.slice(0, 2));
+  const faixa = [
+    { minimo: 49, maximo: 49, id: "se" },
+    { minimo: 50, maximo: 56, id: "pe" },
+    { minimo: 57, maximo: 57, id: "al" },
+    { minimo: 58, maximo: 58, id: "pb" },
+    { minimo: 64, maximo: 64, id: "pi" },
+    { minimo: 90, maximo: 99, id: "rs" },
+  ].find((item) => prefixo >= item.minimo && prefixo <= item.maximo);
+
+  return REDE.find((item) => item.id === faixa?.id);
+}
+
+function estadoDoEndereco(valor, cep) {
   const estado = String(valor ?? "").trim().toLowerCase();
   return REDE.find(
     (item) => item.nome.toLowerCase() === estado || item.sigla.toLowerCase() === estado,
-  );
+  ) || estadoPorCep(cep);
 }
 
 function id(valor) {
@@ -53,7 +71,7 @@ export async function carregarRede() {
   for (const instituicao of instituicoes) {
     const instituicaoId = id(instituicao.id_instituicao);
     const endereco = enderecoPorId.get(id(instituicao.id_endereco));
-    const estado = estadoDoEndereco(endereco?.estado);
+    const estado = estadoDoEndereco(endereco?.estado, endereco?.cep);
     if (!instituicaoId || !estado) continue;
 
     const cidade = String(endereco.cidade ?? "").trim() || "Cidade não informada";
