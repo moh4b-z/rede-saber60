@@ -7,7 +7,6 @@ import EscolhaCadastro from "./pages/EscolhaCadastro.jsx";
 import CadastroIdoso from "./pages/CadastroIdoso.jsx";
 import CadastroInstituicao from "./pages/CadastroInstituicao.jsx";
 import ConectarCrianca from "./pages/ConectarCrianca.jsx";
-import ExplorarRede from "./pages/ExplorarRede.jsx";
 import SobreNos from "./pages/SobreNos.jsx";
 import Login from "./pages/Login.jsx";
 import AreaLogada from "./pages/AreaLogada.jsx";
@@ -100,7 +99,6 @@ function Moldura() {
           <Route path="/cadastro/instituicao" element={<PaginaInstituicao />} />
           <Route path="/entrar" element={<PaginaLogin />} />
           <Route path="/sobre" element={<PaginaSobre />} />
-          <Route path="/rede" element={<ExplorarRede />} />
           <Route path="/conta" element={<Privada><AreaLogada /></Privada>} />
           <Route path="/conta/dados" element={<Privada><PaginaContaDados /></Privada>} />
           <Route path="/conta/encontros" element={<Privada><PaginaEncontros /></Privada>} />
